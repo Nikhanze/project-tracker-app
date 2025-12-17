@@ -173,7 +173,19 @@ router.patch("/:id/payment", (req, res) => {
       [advance_paid, id],
       function (err) {
         if (err) return res.status(500).json({ error: err.message });
-        res.json({ success: true, advance_paid, due_amount: row.total_amount - advance_paid });
+
+        // FIX: Fetch updated row to ensure response reflects DB strict state
+        db.get("SELECT * FROM projects WHERE id = ?", [id], (err, updatedRow) => {
+          if (err) return res.status(500).json({ error: err.message });
+
+          const due_amount = updatedRow.total_amount - updatedRow.advance_paid;
+
+          res.json({
+            success: true,
+            advance_paid: updatedRow.advance_paid,
+            due_amount,
+          });
+        });
       }
     );
   });
