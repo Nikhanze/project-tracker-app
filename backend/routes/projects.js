@@ -63,7 +63,7 @@ router.post("/", (req, res) => {
 
   // 3. Auto-set Timestamps
   const accepted_at = new Date().toISOString();
-  const delivered_at = status === "completed" ? new Date().toISOString() : null;
+  const delivered_at = null;
 
   const sql = `
     INSERT INTO projects
