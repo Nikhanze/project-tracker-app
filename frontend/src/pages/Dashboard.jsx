@@ -4,6 +4,7 @@ import ProjectList from '../components/ProjectList';
 import AddProjectModal from '../components/AddProjectModal';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import { fetchProjects, createProject, updateProjectStatus } from '../services/api';
+import { formatINR } from '../utils/currency';
 
 const Dashboard = () => {
   const [projects, setProjects] = useState([]);
@@ -74,7 +75,7 @@ const Dashboard = () => {
   // due_amount is computed by backend, we just sum it up
   const totalDueAmount = projects.reduce((sum, p) => sum + (p.due_amount || 0), 0);
 
-  const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+
 
   return (
     <AppLayout currentFilter={filter} onFilterChange={setFilter}>
@@ -85,7 +86,7 @@ const Dashboard = () => {
         </div>
         <div className="summary-card">
           <div className="summary-label">Due Amount</div>
-          <div className="summary-value">{formatCurrency(totalDueAmount)}</div>
+          <div className="summary-value">{formatINR(totalDueAmount)}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label">Completed</div>
