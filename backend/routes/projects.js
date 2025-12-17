@@ -88,7 +88,20 @@ router.post("/", (req, res) => {
         console.error("DB Insert Error:", err.message);
         return res.status(500).json({ error: err.message });
       }
-      res.status(201).json({ success: true, id: this.lastID });
+
+      // Optimization: Return full object to avoid frontend reload
+      db.get("SELECT * FROM projects WHERE id = ?", [this.lastID], (err, row) => {
+        if (err) {
+          return res.status(500).json({ error: "Failed to retrieve created project" });
+        }
+
+        const newProject = {
+          ...row,
+          due_amount: row.total_amount - row.advance_paid,
+        };
+
+        res.status(201).json(newProject);
+      });
     }
   );
 });

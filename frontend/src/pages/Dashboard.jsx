@@ -35,9 +35,9 @@ const Dashboard = () => {
   // Handlers
   const handleAddProject = async (projectData) => {
     try {
-      await createProject(projectData);
-      // Refresh to get server-generated fields (id, dates)
-      loadData();
+      const newProject = await createProject(projectData);
+      // Optimization: Update local state immediately without reload
+      setProjects((prev) => [...prev, newProject]);
     } catch (err) {
       console.error(err);
       throw err; // Re-throw for Modal to handle error display
