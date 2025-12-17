@@ -63,7 +63,7 @@ router.post("/", (req, res) => {
 
   // 3. Auto-set Timestamps
   const accepted_at = new Date().toISOString();
-  const delivered_at = status === "completed" ? new Date().toISOString() : null;
+  const delivered_at = null;
 
   const sql = `
     INSERT INTO projects
@@ -88,7 +88,20 @@ router.post("/", (req, res) => {
         console.error("DB Insert Error:", err.message);
         return res.status(500).json({ error: err.message });
       }
-      res.status(201).json({ success: true, id: this.lastID });
+
+      // Optimization: Return full object to avoid frontend reload
+      db.get("SELECT * FROM projects WHERE id = ?", [this.lastID], (err, row) => {
+        if (err) {
+          return res.status(500).json({ error: "Failed to retrieve created project" });
+        }
+
+        const newProject = {
+          ...row,
+          due_amount: row.total_amount - row.advance_paid,
+        };
+
+        res.status(201).json(newProject);
+      });
     }
   );
 });
@@ -173,7 +186,19 @@ router.patch("/:id/payment", (req, res) => {
       [advance_paid, id],
       function (err) {
         if (err) return res.status(500).json({ error: err.message });
-        res.json({ success: true, advance_paid, due_amount: row.total_amount - advance_paid });
+
+        // FIX: Fetch updated row to ensure response reflects DB strict state
+        db.get("SELECT * FROM projects WHERE id = ?", [id], (err, updatedRow) => {
+          if (err) return res.status(500).json({ error: err.message });
+
+          const due_amount = updatedRow.total_amount - updatedRow.advance_paid;
+
+          res.json({
+            success: true,
+            advance_paid: updatedRow.advance_paid,
+            due_amount,
+          });
+        });
       }
     );
   });

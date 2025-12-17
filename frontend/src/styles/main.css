@@ -246,17 +246,15 @@ body {
     border: 1px solid var(--border-primary);
     border-radius: var(--radius-lg);
     padding: var(--spacing-lg);
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
-    transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+    transition: background-color 0.2s;
 }
 
 .project-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
-    background: var(--bg-hover);
+    background: var(--bg-active);
 }
 
 .card-completed {
@@ -283,44 +281,32 @@ body {
 
 /* Status */
 .status-badge {
-    display: inline-block;
-    padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-full);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: capitalize;
-    background: transparent;
-    border: 1px solid currentColor;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-secondary);
 }
 
 .status-in_progress {
-    color: var(--accent-primary);
-    background: rgba(255, 198, 0, 0.1);
-    border-color: var(--accent-primary);
-}
-
-/* Yellow */
-.status-on_hold {
     color: var(--warning);
-    background: rgba(255, 198, 0, 0.1);
-    border-color: var(--warning);
 }
 
-/* Amber/Yellow (Same as accent in this theme) */
+.status-on_hold {
+    color: var(--text-tertiary);
+}
+
 .status-completed {
     color: var(--success);
-    background: rgba(58, 217, 0, 0.1);
-    border-color: var(--success);
 }
 
-/* Green */
 .status-cancelled {
     color: var(--error);
-    background: rgba(255, 0, 136, 0.1);
-    border-color: var(--error);
 }
-
-/* Red */
 
 .status-select {
     padding: 0.25rem 0.5rem;
