@@ -1,138 +1,132 @@
-import { useEffect, useState } from "react";
-import AddProject from "../components/AddProject";
-import { getProjects, addProject } from "../services/api";
+import React, { useState, useEffect } from 'react';
+import AppLayout from '../layout/AppLayout';
+import ProjectList from '../components/ProjectList';
+import AddProjectModal from '../components/AddProjectModal';
+import LoadingSkeleton from '../components/LoadingSkeleton';
+import { fetchProjects, createProject, updateProjectStatus } from '../services/api';
 
-function Dashboard() {
+const Dashboard = () => {
   const [projects, setProjects] = useState([]);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Load projects when page opens
+  // Load Data
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchProjects();
+      setProjects(data);
+      setError(null);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to load projects. Please ensure the backend is running.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    loadProjects();
+    loadData();
   }, []);
 
-  const loadProjects = async () => {
+  // Handlers
+  const handleAddProject = async (projectData) => {
     try {
-      const res = await getProjects();
-      console.log("Fetched projects:", res.data);
-      setProjects(res.data);
+      await createProject(projectData);
+      // Refresh to get server-generated fields (id, dates)
+      loadData();
     } catch (err) {
-      console.error("Fetch error:", err);
+      console.error(err);
+      throw err; // Re-throw for Modal to handle error display
     }
   };
 
-  const handleAddProject = async (project) => {
-    console.log("Dashboard received project:", project);
-
+  const handleStatusChange = async (id, newStatus) => {
     try {
-      const res = await addProject(project);
-      console.log("Backend response:", res.data);
-
-      setShowAddForm(false);
-      loadProjects();
+      const response = await updateProjectStatus(id, newStatus);
+      if (response.success) {
+        // Optimistic / Local update using server response
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? { ...p, status: newStatus, delivered_at: response.delivered_at || p.delivered_at }
+              : p
+          )
+        );
+      }
     } catch (err) {
-      console.error("POST failed:", err);
+      console.error(err);
+      throw err; // Propagate to ProjectCard
     }
   };
 
-  const totalClients = projects.length;
-  const totalAmount = projects.reduce(
-    (sum, p) => sum + Number(p.total_amount || 0),
-    0
-  );
-  const totalDue = projects.reduce(
-    (sum, p) => sum + Number(p.due_amount || 0),
-    0
-  );
+  // derived state for UI
+  const filteredProjects = projects.filter((p) => {
+    if (filter === 'all') return true;
+    return p.status === filter;
+  });
+
+  // Summary Stats (Presentation Aggregates)
+  const totalProjects = projects.length;
+  const completedProjects = projects.filter(p => p.status === 'completed').length;
+  // due_amount is computed by backend, we just sum it up
+  const totalDueAmount = projects.reduce((sum, p) => sum + (p.due_amount || 0), 0);
+
+  const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
 
   return (
-    <div className="container">
-      {/* Header */}
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <div>
-          <h2>Project Dashboard</h2>
-          <p>
-            Track how many clients you have worked with, how much you have
-            charged, and project deadlines.
-          </p>
+    <AppLayout currentFilter={filter} onFilterChange={setFilter}>
+      <div className="summary-grid">
+        <div className="summary-card">
+          <div className="summary-label">Total Projects</div>
+          <div className="summary-value">{totalProjects}</div>
         </div>
-
-        <button onClick={() => setShowAddForm(true)}>+ Add Project</button>
-      </div>
-
-      {/* Summary Cards */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: "20px",
-          marginTop: "20px",
-        }}
-      >
-        <div className="card">
-          <h3>Total Clients</h3>
-          <p style={{ fontSize: "24px", fontWeight: "bold" }}>
-            {totalClients}
-          </p>
+        <div className="summary-card">
+          <div className="summary-label">Due Amount</div>
+          <div className="summary-value">{formatCurrency(totalDueAmount)}</div>
         </div>
-
-        <div className="card">
-          <h3>Total Amount Charged</h3>
-          <p style={{ fontSize: "24px", fontWeight: "bold", color: "green" }}>
-            ₹{totalAmount}
-          </p>
-        </div>
-
-        <div className="card">
-          <h3>Total Due Amount</h3>
-          <p style={{ fontSize: "24px", fontWeight: "bold", color: "red" }}>
-            ₹{totalDue}
-          </p>
+        <div className="summary-card">
+          <div className="summary-label">Completed</div>
+          <div className="summary-value">{completedProjects}</div>
         </div>
       </div>
 
-      {/* Add Project Form */}
-      {showAddForm && (
-        <div style={{ marginTop: "30px" }}>
-          <AddProject onAdd={handleAddProject} />
-        </div>
-      )}
+      <h2>
+        {filter === 'all' ? 'All Projects' : filter.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+      </h2>
 
-      {/* Projects Table */}
-      <h3 style={{ marginTop: "30px" }}>Client Projects</h3>
-
-      {projects.length === 0 ? (
-        <p>No client projects added yet.</p>
+      {loading ? (
+        <LoadingSkeleton />
+      ) : error ? (
+        <div className="error-message">{error}</div>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Client</th>
-              <th>Description</th>
-              <th>Due Date</th>
-              <th>Total</th>
-              <th>Advance</th>
-              <th>Due</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {projects.map((p) => (
-              <tr key={p.id}>
-                <td>{p.client_name}</td>
-                <td>{p.description}</td>
-                <td>{p.deadline}</td>
-                <td>₹{p.total_amount}</td>
-                <td>₹{p.advance_paid}</td>
-                <td>₹{p.due_amount}</td>
-                <td>{p.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ProjectList
+          projects={filteredProjects}
+          onStatusChange={handleStatusChange}
+        />
       )}
-    </div>
+
+      {/* FAB */}
+      <button
+        className="fab"
+        onClick={() => setIsModalOpen(true)}
+        aria-label="Add Project"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <AddProjectModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onAddProject={handleAddProject}
+      />
+    </AppLayout>
   );
-}
+};
 
 export default Dashboard;
