@@ -1,7 +1,7 @@
 import React from 'react';
 import ProjectCard from './ProjectCard';
 
-const ProjectList = ({ projects, onStatusChange }) => {
+const ProjectList = ({ projects, onStatusChange, onPaymentUpdate }) => {
     if (!projects || projects.length === 0) {
         return (
             <div className="empty-state">
@@ -17,6 +17,7 @@ const ProjectList = ({ projects, onStatusChange }) => {
                     key={project.id}
                     project={project}
                     onStatusChange={onStatusChange}
+                    onPaymentUpdate={onPaymentUpdate}
                 />
             ))}
         </div>

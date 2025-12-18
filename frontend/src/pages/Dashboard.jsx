@@ -3,7 +3,7 @@ import AppLayout from '../layout/AppLayout';
 import ProjectList from '../components/ProjectList';
 import AddProjectModal from '../components/AddProjectModal';
 import LoadingSkeleton from '../components/LoadingSkeleton';
-import { fetchProjects, createProject, updateProjectStatus } from '../services/api';
+import { fetchProjects, createProject, updateProjectStatus, updateProjectPayment } from '../services/api';
 import { formatINR } from '../utils/currency';
 
 const Dashboard = () => {
@@ -63,6 +63,24 @@ const Dashboard = () => {
     }
   };
 
+  const handlePaymentUpdate = async (id, advancePaid) => {
+    try {
+      const response = await updateProjectPayment(id, advancePaid);
+      if (response.success) {
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? { ...p, advance_paid: advancePaid, due_amount: response.due_amount ?? p.due_amount }
+              : p
+          )
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to update payment: " + err.message);
+    }
+  };
+
   // derived state for UI
   const filteredProjects = projects.filter((p) => {
     if (filter === 'all') return true;
@@ -106,6 +124,7 @@ const Dashboard = () => {
         <ProjectList
           projects={filteredProjects}
           onStatusChange={handleStatusChange}
+          onPaymentUpdate={handlePaymentUpdate}
         />
       )}
 

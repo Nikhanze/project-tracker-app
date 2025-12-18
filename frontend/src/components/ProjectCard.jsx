@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import StatusDropdown from './StatusDropdown';
 import { formatINR } from '../utils/currency';
 
-const ProjectCard = ({ project, onStatusChange }) => {
+const ProjectCard = ({ project, onStatusChange, onPaymentUpdate }) => {
     const [updating, setUpdating] = useState(false);
 
     const {
@@ -17,15 +17,17 @@ const ProjectCard = ({ project, onStatusChange }) => {
         advance_paid
     } = project;
 
-    // UX Rule: Dropdown shows ONLY valid transitions based on current status
-    const getAllowedTransitions = (current) => {
-        switch (current) {
-            case 'in_progress':
-                return ['on_hold', 'completed', 'cancelled'];
-            case 'on_hold':
-                return ['in_progress', 'completed', 'cancelled'];
-            default:
-                return []; // completed and cancelled are final
+    const allStatuses = ['in_progress', 'on_hold', 'completed', 'cancelled'];
+
+    const handleUpdatePayment = () => {
+        const newAmount = window.prompt(`Update advance paid for ${project_name}:`, advance_paid);
+        if (newAmount !== null) {
+            const parsed = parseFloat(newAmount);
+            if (!isNaN(parsed)) {
+                onPaymentUpdate(id, parsed);
+            } else {
+                alert("Please enter a valid number");
+            }
         }
     };
 
@@ -65,9 +67,9 @@ const ProjectCard = ({ project, onStatusChange }) => {
                     ) : (
                         <StatusDropdown
                             currentStatus={status}
-                            allowedTransitions={getAllowedTransitions(status)}
+                            allowedTransitions={allStatuses}
                             onStatusChange={handleStatusChange}
-                            disabled={updating}
+                            disabled={updating || status === 'completed'}
                         />
                     )}
                 </div>
@@ -95,7 +97,16 @@ const ProjectCard = ({ project, onStatusChange }) => {
 
                 <div className="progress-bar-container">
                     <div className="progress-label">
-                        <span>Paid: {formatINR(advance_paid)}</span>
+                        <span>
+                            Paid: {formatINR(advance_paid)}
+                            <button
+                                onClick={handleUpdatePayment}
+                                style={{ marginLeft: '8px', padding: '2px 6px', fontSize: '10px', cursor: 'pointer' }}
+                                title="Update Payment"
+                            >
+                                Edit
+                            </button>
+                        </span>
                         <span>Total: {formatINR(total_amount)}</span>
                     </div>
                     <div className="progress-track">
