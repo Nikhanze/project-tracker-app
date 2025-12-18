@@ -86,7 +86,7 @@ function AddProject({ onAdd }) {
         <input
           type="number"
           name="total_amount"
-          placeholder="Total Amount (₹)"
+          placeholder="Total Amount"
           value={project.total_amount}
           onChange={handleChange}
           required
@@ -95,7 +95,7 @@ function AddProject({ onAdd }) {
         <input
           type="number"
           name="advance_paid"
-          placeholder="Advance Paid (₹)"
+          placeholder="Advance Paid"
           value={project.advance_paid}
           onChange={handleChange}
           required

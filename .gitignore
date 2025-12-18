@@ -1,0 +1,13 @@
+# SQLite databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.bak
+*.old
+
+# Node
+node_modules/
+
+# Environment
+.env

@@ -3,7 +3,8 @@ import AppLayout from '../layout/AppLayout';
 import ProjectList from '../components/ProjectList';
 import AddProjectModal from '../components/AddProjectModal';
 import LoadingSkeleton from '../components/LoadingSkeleton';
-import { fetchProjects, createProject, updateProjectStatus } from '../services/api';
+import { fetchProjects, createProject, updateProjectStatus, updateProjectPayment } from '../services/api';
+import { formatINR } from '../utils/currency';
 
 const Dashboard = () => {
   const [projects, setProjects] = useState([]);
@@ -34,9 +35,9 @@ const Dashboard = () => {
   // Handlers
   const handleAddProject = async (projectData) => {
     try {
-      await createProject(projectData);
-      // Refresh to get server-generated fields (id, dates)
-      loadData();
+      const newProject = await createProject(projectData);
+      // Optimization: Update local state immediately without reload
+      setProjects((prev) => [...prev, newProject]);
     } catch (err) {
       console.error(err);
       throw err; // Re-throw for Modal to handle error display
@@ -62,6 +63,24 @@ const Dashboard = () => {
     }
   };
 
+  const handlePaymentUpdate = async (id, advancePaid) => {
+    try {
+      const response = await updateProjectPayment(id, advancePaid);
+      if (response.success) {
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === id
+              ? { ...p, advance_paid: advancePaid, due_amount: response.due_amount ?? p.due_amount }
+              : p
+          )
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to update payment: " + err.message);
+    }
+  };
+
   // derived state for UI
   const filteredProjects = projects.filter((p) => {
     if (filter === 'all') return true;
@@ -74,7 +93,7 @@ const Dashboard = () => {
   // due_amount is computed by backend, we just sum it up
   const totalDueAmount = projects.reduce((sum, p) => sum + (p.due_amount || 0), 0);
 
-  const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+
 
   return (
     <AppLayout currentFilter={filter} onFilterChange={setFilter}>
@@ -85,7 +104,7 @@ const Dashboard = () => {
         </div>
         <div className="summary-card">
           <div className="summary-label">Due Amount</div>
-          <div className="summary-value">{formatCurrency(totalDueAmount)}</div>
+          <div className="summary-value">{formatINR(totalDueAmount)}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label">Completed</div>
@@ -105,6 +124,7 @@ const Dashboard = () => {
         <ProjectList
           projects={filteredProjects}
           onStatusChange={handleStatusChange}
+          onPaymentUpdate={handlePaymentUpdate}
         />
       )}
 
