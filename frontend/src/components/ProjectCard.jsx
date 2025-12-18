@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import StatusDropdown from './StatusDropdown';
+import { formatINR } from '../utils/currency';
 
 const ProjectCard = ({ project, onStatusChange }) => {
     const [updating, setUpdating] = useState(false);
@@ -49,12 +50,7 @@ const ProjectCard = ({ project, onStatusChange }) => {
         });
     };
 
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-        }).format(amount);
-    };
+
 
     return (
         <div className={`project-card ${status === 'completed' ? 'card-completed' : ''}`}>
@@ -86,7 +82,7 @@ const ProjectCard = ({ project, onStatusChange }) => {
                     <div className="info-group">
                         <label>Due Amount</label>
                         <span className={due_amount > 0 ? 'text-warning' : 'text-success'}>
-                            {formatCurrency(due_amount)}
+                            {formatINR(due_amount)}
                         </span>
                     </div>
                 </div>
@@ -99,8 +95,8 @@ const ProjectCard = ({ project, onStatusChange }) => {
 
                 <div className="progress-bar-container">
                     <div className="progress-label">
-                        <span>Paid: {formatCurrency(advance_paid)}</span>
-                        <span>Total: {formatCurrency(total_amount)}</span>
+                        <span>Paid: {formatINR(advance_paid)}</span>
+                        <span>Total: {formatINR(total_amount)}</span>
                     </div>
                     <div className="progress-track">
                         <div

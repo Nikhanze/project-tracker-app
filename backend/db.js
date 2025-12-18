@@ -27,7 +27,7 @@ db.serialize(() => {
       accepted_at TEXT NOT NULL,
       delivered_at TEXT,
       CHECK(advance_paid <= total_amount)
-    )
+    );
   `, (err) => {
     if (err) {
       console.error("Error creating table:", err.message);
