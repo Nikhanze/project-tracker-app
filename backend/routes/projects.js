@@ -109,7 +109,8 @@ router.post("/", (req, res) => {
 /**
  * PATCH /projects/:id/status
  * Updates project status with state transition rules.
- * - Cannot transition FROM `completed` or `cancelled`.
+ * - Cannot transition FROM `completed`.
+ * - Transitions from `cancelled` are ALLOWED.
  * - Sets `delivered_at` when becoming `completed`.
  */
 router.patch("/:id/status", (req, res) => {
@@ -127,10 +128,10 @@ router.patch("/:id/status", (req, res) => {
 
     const currentStatus = row.status;
 
-    // RULE: Final states are immutable
-    if (currentStatus === "completed" || currentStatus === "cancelled") {
+    // RULE: Completed projects are final
+    if (currentStatus === "completed") {
       return res.status(400).json({
-        error: `Cannot change status from final state '${currentStatus}'`,
+        error: `Cannot change status from final state 'completed'`,
       });
     }
 
@@ -155,8 +156,7 @@ router.patch("/:id/status", (req, res) => {
 /**
  * PATCH /projects/:id/payment
  * Updates `advance_paid`.
- * - Allowed ONLY if not cancelled.
- * - Allowed if completed (post-delivery payment).
+ * - Allowed regardless of status (including cancelled/completed).
  * - Must validate `advance_paid <= total_amount`.
  */
 router.patch("/:id/payment", (req, res) => {
@@ -171,10 +171,8 @@ router.patch("/:id/payment", (req, res) => {
     if (err) return res.status(500).json({ error: err.message });
     if (!row) return res.status(404).json({ error: "Project not found" });
 
-    // RULE: No updates if cancelled
-    if (row.status === "cancelled") {
-      return res.status(400).json({ error: "Cannot update payment for cancelled project" });
-    }
+    // RULE: Payments can happen at any time, even if cancelled.
+    // Logic previously blocking 'cancelled' status removed.
 
     // RULE: Check bounds
     if (advance_paid > row.total_amount) {
@@ -203,5 +201,7 @@ router.patch("/:id/payment", (req, res) => {
     );
   });
 });
+
+
 
 module.exports = router;
